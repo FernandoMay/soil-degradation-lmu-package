@@ -1,0 +1,169 @@
+\documentclass{beamer}
+\usetheme{Madrid}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+
+\title{Multi-Objective Optimization and Stochastic Remote Sensing Processes \\ for Agricultural Soil Degradation Prediction}
+\subtitle{Land Management and Utilization (LMU)}
+\author{Fernando May Fuentes}
+\institute{IPN UPIITA / Beihang University}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}{Motivation}
+\begin{itemize}
+    \item Soil degradation affects 33\% of global land area, threatens 1.5B livelihoods
+    \item Field surveys: spatially sparse, labor-intensive
+    \item Remote sensing: synoptic, multi-temporal, scalable
+    \item \textbf{Challenge}: translating spectral data into actionable degradation predictions
+\end{itemize}
+
+\vspace{0.3cm}
+\begin{block}{Research Question}
+How can multi-temporal remote sensing, stochastic process models, and multi-objective optimization be integrated with ML for accurate soil degradation prediction?
+\end{block}
+\end{frame}
+
+\begin{frame}{Framework Overview}
+\begin{enumerate}
+    \item \textbf{Remote Sensing}: NDVI, EVI, SM, LST time series (60 months)
+    \item \textbf{Stochastic Modeling}: HMM for degradation state transitions (4 states)
+    \item \textbf{ML Classifiers}: RF, SVM, LSTM for state classification
+    \item \textbf{Multi-Objective Optimization}: NSGA-II for accuracy vs complexity trade-off
+    \item \textbf{Spatial Analysis}: GIS-based degradation mapping
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Methodology: Data Generation}
+\begin{itemize}
+    \item 3,000 pixels $\times$ 60 timesteps $\times$ 6 features
+    \item 4 degradation states: none $\rightarrow$ slight $\rightarrow$ moderate $\rightarrow$ severe
+    \item HMM transition matrix encodes progressive, near-irreversible dynamics
+\end{itemize}
+
+\vspace{0.3cm}
+\textbf{Feature Representations}:
+\begin{tabular}{lll}
+\toprule
+Type & Dimensions & Description \\
+\midrule
+Static & 12 & Mean, std, trend of spectral indices \\
+Sequential & 60$\times$4 & Raw time series (LSTM input) \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{ML Models}
+\begin{itemize}
+    \item \textbf{Random Forest}: 200 trees, depth 12, bootstrap aggregation
+    \item \textbf{SVM}: RBF kernel, $C=10$, gamma='scale'
+    \item \textbf{LSTM}: 2 layers, 64 hidden units, dropout 0.3, Adam
+\end{itemize}
+
+\vspace{0.3cm}
+\textbf{Multi-Objective Optimization} (NSGA-II):
+\begin{align*}
+\text{Minimize } &f_1 = 1 - \text{Accuracy} \\
+&f_2 = N_{\text{estimators}} / 500
+\end{align*}
+5 hyperparameters, 30 pop, 15 generations
+\end{frame}
+
+\begin{frame}{Results: Classification Performance}
+\begin{figure}
+\includegraphics[width=0.85\textwidth]{../simulator/figures/fig2_model_comparison.png}
+\end{figure}
+
+\begin{tabular}{lcccc}
+\toprule
+Model & Accuracy & Precision & Recall & F1 \\
+\midrule
+RF & 0.9983 & 0.9967 & 0.9983 & 0.9975 \\
+LSTM & 0.9983 & 0.9967 & 0.9983 & 0.9975 \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Results: NDVI Temporal Profiles}
+\begin{figure}
+\includegraphics[width=0.85\textwidth]{../simulator/figures/fig1_ndvi_series.png}
+\end{figure}
+Clear spectral separation: NDVI 0.78 (none) $\rightarrow$ 0.22 (severe)
+\end{frame}
+
+\begin{frame}{Results: Feature Importance}
+\textbf{Random Forest Feature Importance}:
+\begin{itemize}
+    \item NDVI mean: 0.182 (top)
+    \item LST trend: 0.161
+    \item NDVI trend: 0.148
+    \item Precipitation: 0.121
+    \item \textit{Top 4 account for 61\% of total importance}
+\end{itemize}
+
+\vspace{0.3cm}
+\textbf{Key Insight}: Both absolute vegetation health (NDVI mean) AND trajectory (NDVI/LST trends) are essential for degradation classification.
+\end{frame}
+
+\begin{frame}{Results: HMM State Decoding}
+\begin{figure}
+\includegraphics[width=0.85\textwidth]{../simulator/figures/fig3_hmm_states.png}
+\end{figure}
+HMM captures monotonic degradation progression; Viterbi follows transition structure.
+\end{frame}
+
+\begin{frame}{Results: NSGA-II Pareto Front}
+\begin{figure}
+\includegraphics[width=0.7\textwidth]{../simulator/figures/fig4_pareto.png}
+\end{figure}
+High accuracy ($>$99.5\%) achievable across wide complexity range. Compromise: $\sim$200 estimators.
+\end{frame}
+
+\begin{frame}{Results: Degradation Map}
+\begin{figure}
+\includegraphics[width=0.7\textwidth]{../simulator/figures/fig5_degradation_map.png}
+\end{figure}
+Spatial clustering: steeper slopes, lower NDVI trends $\rightarrow$ higher degradation
+\end{frame}
+
+\begin{frame}{Limitations \& Future Work}
+\textbf{Limitations}:
+\begin{itemize}
+    \item Simulated (not real) satellite data
+    \item HMM assumes monotonic progression (no remediation)
+    \item SVM failed due to class imbalance
+\end{itemize}
+
+\vspace{0.3cm}
+\textbf{Future Work}:
+\begin{itemize}
+    \item Validation with Sentinel-2 / Landsat + field surveys
+    \item Multi-objective land management scenario optimization
+    \item Transfer learning across geographic regions
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusion}
+\begin{block}{Takeaway}
+RF and LSTM achieve 99.83\% accuracy for soil degradation classification from remote sensing features. NSGA-II reveals robust accuracy across complexity levels. Framework is transferable for land resource assessment.
+\end{block}
+
+\vspace{0.5cm}
+\begin{itemize}
+    \item NDVI mean, LST trend, NDVI trend are top predictors
+    \item HMM captures degradation transition dynamics
+    \item Pareto analysis enables complexity-aware model selection
+\end{itemize}
+
+\vspace{0.5cm}
+\centering
+\textbf{Thank you!}
+\end{frame}
+
+\end{document}

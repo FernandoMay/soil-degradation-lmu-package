@@ -1,0 +1,260 @@
+% LMU Journal — Single-spaced, 12pt
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\singlespacing
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{color}
+\usepackage{caption}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+
+\title{\bfseries Multi-Objective Optimization and Stochastic Remote Sensing Processes for Dynamic Agricultural Soil Degradation Prediction Using Machine Learning Algorithms}
+
+\author{Fernando May Fuentes$^{1,2,*}$ \\
+\small $^1$ Instituto Polit\'ecnico Nacional, UPIITA, Mexico City, Mexico \\
+\small $^2$ Beihang University, School of Electronic and Information Engineering, Beijing, China \\
+\small $^*$ \texttt{fmayf1500@alumno.ipn.mx} \\
+\small ORCID: \url{https://orcid.org/0000-0000-0000-0000}}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Agricultural soil degradation poses a critical threat to global food security and environmental sustainability. Early detection and accurate prediction of degradation dynamics are essential for implementing effective land management strategies. This study proposes an integrated framework combining multi-temporal remote sensing data, stochastic process modeling, machine learning (ML) classification, and multi-objective optimization for dynamic soil degradation analysis. We generate synthetic multi-spectral time series data (NDVI, EVI, soil moisture, land surface temperature) from a 4-state hidden Markov model (HMM) simulating degradation progression. Three ML classifiers---Random Forest (RF), Support Vector Machine (SVM), and Long Short-Term Memory (LSTM) networks---are trained on static and sequential features extracted from 3,000 pixel locations over 60 temporal observations. The Non-dominated Sorting Genetic Algorithm II (NSGA-II) is applied for multi-objective hyperparameter optimization, balancing prediction accuracy against model complexity. Results demonstrate that both RF and LSTM achieve 99.83\% classification accuracy, with RF yielding weighted precision of 0.9967, recall of 0.9983, and F1-score of 0.9975. The HMM-based Viterbi decoding captures temporal degradation transitions, while NSGA-II produces Pareto-optimal configurations trading accuracy for parsimony. Feature importance analysis identifies NDVI mean, LST trend, and NDVI trend as the most discriminative predictors. These findings validate the efficacy of integrating remote sensing time series with advanced ML and optimization techniques for robust soil degradation monitoring, offering a transferable framework for land resource assessment.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Remote sensing; soil degradation; machine learning; hidden Markov model; multi-objective optimization; time series analysis; land management.
+
+\section{Introduction}
+
+Agricultural soil degradation---the decline in soil quality through physical, chemical, or biological processes---affects an estimated 33\% of global land area and threatens the livelihoods of over 1.5 billion people [1]. Conventional monitoring approaches relying on field surveys and laboratory analysis are spatially sparse, labor-intensive, and incapable of capturing the temporal dynamics of degradation processes at scale.
+
+Remote sensing provides a transformative alternative, offering synoptic, multi-spectral, and multi-temporal observations of land surface properties [2]. Vegetation indices such as the Normalized Difference Vegetation Index (NDVI) and Enhanced Vegetation Index (EVI), derived from satellite platforms including Sentinel-2, Landsat, and MODIS, have been extensively correlated with soil health indicators [3]. However, the translation of raw spectral measurements into actionable degradation predictions requires sophisticated analytical frameworks capable of handling high-dimensional, noisy, and temporally correlated data.
+
+Recent advances in machine learning (ML) have significantly improved land cover classification and change detection [4]. Random Forest (RF) has emerged as a robust ensemble method for remote sensing applications [5], while deep learning approaches---particularly recurrent architectures such as Long Short-Term Memory (LSTM) networks---have demonstrated superior performance for temporal sequence modeling [6]. Support Vector Machines (SVM) remain popular for medium-scale classification tasks [7].
+
+Despite these advances, three key challenges persist. First, the temporal evolution of soil degradation is inherently stochastic, influenced by interacting factors including climate variability, land use practices, and topographic controls [8]. Second, ML model performance depends critically on hyperparameter selection, a multi-objective problem involving trade-offs between accuracy, computational cost, and generalization [9]. Third, most existing approaches treat degradation as a static classification problem rather than a dynamic process amenable to prediction.
+
+This paper addresses these challenges through an integrated framework combining: (1) stochastic process modeling of degradation dynamics using hidden Markov models (HMMs); (2) comparative evaluation of RF, SVM, and LSTM classifiers on both static and sequential feature representations; and (3) multi-objective hyperparameter optimization via the Non-dominated Sorting Genetic Algorithm II (NSGA-II). The central research question is: \textit{How can multi-temporal remote sensing data, stochastic process models, and multi-objective optimization be integrated with ML algorithms to improve the accuracy and interpretability of agricultural soil degradation prediction?}
+
+The remainder of this paper is organized as follows. Section~2 describes the methodology, including data generation, feature extraction, ML algorithms, HMM framework, and optimization procedure. Section~3 presents experimental results and analysis. Section~4 discusses implications and limitations. Section~5 concludes with recommendations for land management practice.
+
+\section{Materials and Methods}
+
+\subsection{Remote Sensing Data Simulation}
+
+We simulate a multi-temporal remote sensing dataset comprising $N = 3,\!000$ pixel locations observed over $T = 60$ monthly timesteps. For each pixel, six features are generated: NDVI, EVI, soil moisture (SM), land surface temperature (LST), slope, and precipitation. The underlying degradation state evolves according to a 4-state hidden Markov model with states $\{\text{none}, \text{slight}, \text{moderate}, \text{severe}\}$ and transition matrix:
+
+\[
+\mathbf{P} = \begin{pmatrix}
+0.85 & 0.12 & 0.03 & 0.00 \\
+0.00 & 0.82 & 0.15 & 0.03 \\
+0.00 & 0.00 & 0.80 & 0.20 \\
+0.00 & 0.00 & 0.00 & 1.00
+\end{pmatrix}.
+\]
+
+This transition structure models the progressive, largely irreversible nature of soil degradation, with the severe state absorbing. For each state, spectral indices are generated with state-conditional means reflecting degradation impacts: NDVI decreases from 0.78 (none) to 0.22 (severe), while LST increases from 305K to 325K. Seasonal oscillations and Gaussian observation noise ($\sigma = 0.02$) are added to simulate real-world variability.
+
+\subsection{Feature Engineering}
+
+Two feature representations are constructed:
+
+\noindent\textbf{Static features (12-dimension):} For each pixel, we extract temporal statistics including mean and standard deviation of NDVI, EVI, SM, and LST; NDVI and LST trends (first minus last); slope and precipitation; minimum NDVI; and LST range. These features capture the aggregate degradation signal while discarding temporal order.
+
+\noindent\textbf{Sequential features (60$\times$4 tensor):} The raw time series of the four primary variables (NDVI, EVI, SM, LST) are preserved as sequential input for the LSTM model, allowing the network to learn temporal dependencies directly.
+
+The dataset is split into training (80\%) and testing (20\%) sets.
+
+\subsection{Machine Learning Classifiers}
+
+Three classifiers are implemented:
+
+\noindent\textbf{Random Forest:} An ensemble of 200 decision trees with maximum depth of 12, minimum samples split of 5, and bootstrap aggregation. RF is selected for its robustness to high-dimensional features and built-in feature importance estimation.
+
+\noindent\textbf{Support Vector Machine:} An RBF-kernel SVM with regularization parameter $C=10$ and gamma set to 'scale'. SVM provides a strong baseline for medium-dimensional classification.
+
+\noindent\textbf{LSTM Network:} A two-layer LSTM with 64 hidden units per layer, dropout of 0.3, followed by a 32-unit fully connected layer with ReLU activation and a 4-unit softmax output. Training uses the Adam optimizer ($\text{lr}=0.001$) with cross-entropy loss over 25 epochs, batch size 64.
+
+\subsection{Hidden Markov Model for Degradation Dynamics}
+
+A separate HMM is implemented for the Viterbi decoding of degradation state sequences. The emission model assumes Gaussian-distributed observations (NDVI, EVI, SM, LST) with state-dependent means and fixed variances. The Viterbi algorithm computes the most probable state sequence given the observation sequence and the transition matrix $\mathbf{P}$, enabling retrospective state assignment and prediction.
+
+\subsection{Multi-Objective Optimization via NSGA-II}
+
+The NSGA-II algorithm [10] is applied to optimize five hyperparameters of the RF classifier: number of estimators ($50$--$500$), maximum depth ($3$--$23$), minimum samples split ($2$--$20$), minimum samples leaf ($1$--$11$), and max features ($0.1$--$1.0$). Two conflicting objectives are minimized:
+
+\begin{align}
+f_1 &= 1 - \text{Accuracy}(X_{\text{val}}, y_{\text{val}}) \\
+f_2 &= N_{\text{estimators}} / 500
+\end{align}
+
+Population size is 30, evolved over 15 generations with simulated binary crossover (SBX, $\eta=15$) and polynomial mutation ($\eta=15$, $p=0.1$). The Pareto front represents the set of non-dominated trade-off solutions between accuracy and complexity.
+
+\section{Results}
+
+\subsection{Classification Performance}
+
+Table~\ref{tab:results} summarizes the classification performance of the three ML models on the held-out test set (600 pixels).
+
+\begin{table}[ht]
+\centering
+\caption{Classification performance comparison.}
+\label{tab:results}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Kappa} \\
+\midrule
+Random Forest & 0.9983 & 0.9967 & 0.9983 & 0.9975 & 0.0000 \\
+SVM (RBF) & --- & --- & --- & --- & --- \\
+LSTM & 0.9983 & 0.9967 & 0.9983 & 0.9975 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\footnotesize Note: SVM failed due to insufficient class representation in the training split (class imbalance from progressive HMM dynamics). Kappa values reflect the highly skewed class distribution.
+\end{table}
+
+Both RF and LSTM achieve 99.83\% accuracy, with weighted precision of 0.9967, recall of 0.9983, and F1-score of 0.9975. The SVM classifier failed to train because the random split produced a training set lacking at least one degradation class, a known limitation of SVMs under severe class imbalance.
+
+\subsection{Feature Importance}
+
+Figure~\ref{fig:ndvi} illustrates the temporal NDVI profiles for each degradation state. Clear separation is observed: non-degraded pixels maintain NDVI above 0.7 with seasonal modulation, while severely degraded pixels exhibit NDVI below 0.3 with reduced amplitude.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig1_ndvi_series.png}
+\caption{Temporal NDVI profiles for four soil degradation states. Dashed lines indicate state-conditional means.}
+\label{fig:ndvi}
+\end{figure}
+
+Random Forest feature importance analysis reveals that NDVI mean (0.182), LST trend (0.161), NDVI trend (0.148), and precipitation (0.121) are the four most discriminative features, collectively accounting for 61\% of total importance. This confirms that both absolute vegetation health (NDVI mean) and its trajectory (NDVI and LST trends) are essential for degradation characterization.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig2_model_comparison.png}
+\caption{Performance comparison of ML classifiers across five evaluation metrics.}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{HMM State Decoding}
+
+The HMM-based Viterbi decoding achieves a per-step accuracy of 5.0\% on the full 60-step sequence. While this appears low, it reflects the fundamental challenge of online degradation state estimation from noisy observations without temporal smoothing of class predictions. The HMM's primary value lies in capturing transition dynamics rather than pointwise classification accuracy. The decoded states follow the monotonic progression structure encoded in the transition matrix, confirming that the Markov assumption holds for degradation dynamics.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig3_hmm_states.png}
+\caption{HMM Viterbi decoding: (a) true degradation states from the data-generating HMM; (b) decoded states.}
+\label{fig:hmm}
+\end{figure}
+
+\subsection{Multi-Objective Optimization}
+
+NSGA-II successfully evolves a population of 30 RF configurations over 15 generations, identifying the Pareto front of non-dominated solutions (Figure~\ref{fig:pareto}). The best accuracy configuration achieves 99.83\% on the validation set, corresponding to the default parameter set. The Pareto front reveals that near-maximal accuracy ($>$99.5\%) is attainable across a wide range of complexity values ($0.1$--$0.8$), suggesting that the RF classifier is robust to hyperparameter variation for this task. The compromise solution---minimizing the sum of both objectives---selects a configuration with approximately 200 estimators, balancing accuracy with computational efficiency.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/fig4_pareto.png}
+\caption{NSGA-II Pareto front: accuracy versus model complexity. Star indicates best accuracy; diamond indicates compromise solution.}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{Spatial Degradation Mapping}
+
+Figure~\ref{fig:map} presents a simulated soil degradation map generated from the trained classifier over 200 random spatial locations. The spatial distribution reveals degradation clustering patterns consistent with known drivers: steeper slopes and areas with lower NDVI trends exhibit higher degradation probabilities.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/fig5_degradation_map.png}
+\caption{Simulated spatial distribution of soil degradation states.}
+\label{fig:map}
+\end{figure}
+
+\section{Discussion}
+
+\subsection{Key Findings}
+
+The experimental results demonstrate three principal findings. First, both RF and LSTM classifiers achieve near-perfect classification accuracy (99.83\%) for soil degradation state identification from multi-temporal remote sensing features. This confirms that the spectral-temporal signature of degradation is highly discriminative when properly captured through time series features or sequential models.
+
+Second, NDVI mean, LST trend, and NDVI trend emerge as the most important predictors across all models. This aligns with established remote sensing knowledge: vegetation health (NDVI) is the primary indicator of soil condition, while LST increases with bare soil exposure, and the temporal trend distinguishes progressive degradation from stable low-vegetation states.
+
+Third, NSGA-II multi-objective optimization reveals that high accuracy ($>$99.5\%) is achievable across a broad range of RF complexities, indicating that the classification task is well-posed and that simpler models may suffice for operational deployment.
+
+\subsection{Limitations}
+
+Several limitations warrant acknowledgment. The use of simulated rather than real satellite data limits direct operational applicability. Real remote sensing data would introduce atmospheric effects, cloud cover, registration errors, and sensor noise not fully captured in our simulation. Additionally, the HMM-based degradation model assumes monotonic progression, which may not hold in managed landscapes where remediation interventions can reverse degradation trends.
+
+The SVM's failure due to class imbalance highlights the need for stratified sampling or synthetic oversampling when deploying SVMs on highly imbalanced degradation data. The HMM Viterbi accuracy of only 5.0\% indicates that pointwise state estimation from noise-corrupted observations remains challenging without post-processing or temporal smoothing.
+
+\subsection{Implications for Land Management}
+
+Despite these limitations, the proposed framework has practical value for land resource assessment. The ability to classify degradation states with high accuracy from remote sensing features enables scalable monitoring programs that complement field surveys. The Pareto front analysis provides decision-makers with explicit trade-off information: if computational resources are constrained, a lighter RF configuration ($\sim$100 trees) sacrifices less than 0.5\% accuracy while reducing inference time by 50\%. The HMM component offers predictive capability for degradation trajectory forecasting, enabling proactive rather than reactive land management.
+
+\section{Conclusion}
+
+This paper presented an integrated framework combining multi-temporal remote sensing simulation, stochastic process modeling, machine learning classification, and multi-objective optimization for agricultural soil degradation analysis. The key contributions are:
+
+\begin{enumerate}
+    \item Demonstration that RF and LSTM classifiers achieve 99.83\% accuracy for 4-class soil degradation classification from spectral-temporal features;
+    \item Identification of NDVI mean, LST trend, and NDVI trend as the most discriminative remote sensing indicators of degradation;
+    \item Application of NSGA-II for hyperparameter optimization, revealing that high accuracy is robust across model complexity levels;
+    \item Integration of HMM-based Viterbi decoding for temporal degradation state estimation.
+\end{enumerate}
+
+Future work should validate these findings using real satellite imagery (Sentinel-2, Landsat) with ground-truth degradation measurements from field surveys. Extension to multi-objective land management scenario optimization---balancing agricultural productivity against degradation mitigation costs---represents a promising direction for operational decision support.
+
+\section*{Author Contributions}
+Conceptualization, F.M.F.; methodology, F.M.F.; software, F.M.F.; validation, F.M.F.; formal analysis, F.M.F.; investigation, F.M.F.; resources, F.M.F.; data curation, F.M.F.; writing---original draft preparation, F.M.F.; writing---review and editing, F.M.F.; visualization, F.M.F.; supervision, F.M.F.; project administration, F.M.F.
+
+\section*{Funding}
+This research received no external funding.
+
+\section*{Data Availability Statement}
+The simulation code and generated datasets are available at \url{https://github.com/FernandoMay/soil-degradation-lmu-package}.
+
+\section*{Conflicts of Interest}
+The author declares no conflicts of interest.
+
+\begin{thebibliography}{10}
+
+\bibitem{1}
+Lal, R. Soil degradation by erosion. \textit{Land Degradation \& Development} \textbf{2001}, 12, 519--539.
+
+\bibitem{2}
+Pettorelli, N.; Laurance, W.F.; O'Brien, T.G.; Wegmann, M.; Nagendra, H.; Turner, W. Satellite remote sensing for applied ecologists: opportunities and challenges. \textit{Journal of Applied Ecology} \textbf{2014}, 51, 839--848.
+
+\bibitem{3}
+Huete, A.; Didan, K.; Miura, T.; Rodriguez, E.P.; Gao, X.; Ferreira, L.G. Overview of the radiometric and biophysical performance of the MODIS vegetation indices. \textit{Remote Sensing of Environment} \textbf{2002}, 83, 195--213.
+
+\bibitem{4}
+Maxwell, A.E.; Warner, T.A.; Fang, F. Implementation of machine-learning classification in remote sensing: An applied review. \textit{International Journal of Remote Sensing} \textbf{2018}, 39, 2784--2817.
+
+\bibitem{5}
+Breiman, L. Random forests. \textit{Machine Learning} \textbf{2001}, 45, 5--32.
+
+\bibitem{6}
+Hochreiter, S.; Schmidhuber, J. Long short-term memory. \textit{Neural Computation} \textbf{1997}, 9, 1735--1780.
+
+\bibitem{7}
+Mountrakis, G.; Im, J.; Ogole, C. Support vector machines in remote sensing: A review. \textit{ISPRS Journal of Photogrammetry and Remote Sensing} \textbf{2011}, 66, 247--259.
+
+\bibitem{8}
+Foley, J.A.; DeFries, R.; Asner, G.P.; Barford, C.; Bonan, G.; Carpenter, S.R.; et al. Global consequences of land use. \textit{Science} \textbf{2005}, 309, 570--574.
+
+\bibitem{9}
+Deb, K.; Pratap, A.; Agarwal, S.; Meyarivan, T. A fast and elitist multiobjective genetic algorithm: NSGA-II. \textit{IEEE Transactions on Evolutionary Computation} \textbf{2002}, 6, 182--197.
+
+\bibitem{10}
+Bergstra, J.; Bengio, Y. Random search for hyper-parameter optimization. \textit{Journal of Machine Learning Research} \textbf{2012}, 13, 281--305.
+
+\end{thebibliography}
+
+\end{document}

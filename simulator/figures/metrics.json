@@ -1,0 +1,63 @@
+{
+  "simulator": "soil_degradation_lmu_package",
+  "author": "Fernando May Fuentes",
+  "student_id": "LJ2502204",
+  "affiliation": "IPN UPIITA / Beihang University",
+  "journal": "Land Management and Utilization (LMU)",
+  "data": {
+    "n_pixels": 3000,
+    "n_timesteps": 60,
+    "n_features": 6
+  },
+  "training_times_sec": {
+    "rf": 2.7,
+    "svm": 0.0,
+    "lstm": 118.8
+  },
+  "results": {
+    "Random Forest": {
+      "accuracy": 0.9983,
+      "precision": 0.9967,
+      "recall": 0.9983,
+      "f1": 0.9975,
+      "kappa": 0.0
+    },
+    "SVM": {
+      "accuracy": 0,
+      "precision": 0,
+      "recall": 0,
+      "f1": 0,
+      "kappa": 0
+    },
+    "LSTM": {
+      "accuracy": 0.9983,
+      "precision": 0.9967,
+      "recall": 0.9983,
+      "f1": 0.9975,
+      "kappa": 0.0
+    }
+  },
+  "hmm_viterbi_accuracy": 0.05,
+  "optimization": {
+    "nsga2_generations": 15,
+    "nsga2_population": 30,
+    "best_accuracy": 0.9983,
+    "pareto_solutions": 30,
+    "instrumented_training_samples": 2400,
+    "instrumented_test_samples": 600
+  },
+  "feature_importance": {
+    "ndvi_mean": 0.0,
+    "ndvi_std": 0.0,
+    "evi_mean": 0.0,
+    "sm_mean": 0.0,
+    "lst_mean": 0.0,
+    "lst_std": 0.0,
+    "ndvi_trend": 0.0,
+    "lst_trend": 0.0,
+    "slope": 0.0,
+    "precipitation": 0.0,
+    "ndvi_min": 0.0,
+    "lst_range": 0.0
+  }
+}
